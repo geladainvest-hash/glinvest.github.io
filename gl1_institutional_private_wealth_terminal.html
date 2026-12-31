@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GL1 Terminal • Private Wealth Institutional Portfolio</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Google Fonts: Space Grotesk, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-void: #030304;
+      --bg-panel: rgba(12, 13, 16, 0.82);
+      --bg-elevated: rgba(19, 20, 25, 0.92);
+      --gold-hi: #F3E5AB;
+      --gold-mid: #D4AF37;
+      --gold-lo: #9A7316;
+      --border-gold: rgba(212, 175, 55, 0.26);
+      --border-gold-hi: rgba(243, 229, 171, 0.55);
+      --text-main: #F4F5F7;
+      --text-dim: #9AA0AE;
+      --ok: #10B981;
+      --warn: #F59E0B;
+      --bad: #EF4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, sans-serif;
+      background-image:
+        radial-gradient(ellipse 75% 45% at 50% -10%, rgba(212, 175, 55, 0.14), transparent 65%),
+        radial-gradient(circle at 92% 85%, rgba(154, 115, 22, 0.10), transparent 42%),
+        linear-gradient(to right, rgba(212, 175, 55, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(212, 175, 55, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+      overflow-x: hidden;
+    }
+
+    .font-display { font-family: 'Space Grotesk', sans-serif; }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    .gold-text {
+      background: linear-gradient(125deg, #FFF3C4 0%, #D4AF37 48%, #9A7316 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .glass-panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(243, 229, 171, 0.08);
+    }
+
+    .glass-panel:hover {
+      border-color: var(--border-gold-hi);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 52%, #9A7316 100%);
+      color: #050506;
+      font-weight: 700;
+      border: 1px solid rgba(243, 229, 171, 0.65);
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-gold:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.25);
+    }
+
+    .btn-terminal {
+      background: rgba(15, 16, 20, 0.9);
+      color: var(--gold-hi);
+      border: 1px solid var(--border-gold);
+      transition: all 0.15s ease;
+    }
+    .btn-terminal:hover {
+      border-color: var(--gold-mid);
+      background: rgba(212, 175, 55, 0.12);
+    }
+
+    .tab-btn.active {
+      background: rgba(212, 175, 55, 0.16);
+      color: var(--gold-hi);
+      border-color: var(--gold-mid);
+    }
+
+    /* Ticker marquee */
+    .ticker-track {
+      display: flex;
+      gap: 2.25rem;
+      white-space: nowrap;
+      animation: tickerScroll 34s linear infinite;
+    }
+    .ticker-wrap:hover .ticker-track { animation-play-state: paused; }
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Custom range slider */
+    input[type="range"].gold-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #9A7316, #D4AF37, #F3E5AB);
+      outline: none;
+    }
+    input[type="range"].gold-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #09090B;
+      border: 2px solid #F3E5AB;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(212, 175, 55, 0.6);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #07080A; }
+    ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(212, 175, 55, 0.65); }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#D4AF37] selection:text-black">
+
+  <!-- BARRA SUPERIOR TIPO TERMINAL -->
+  <header class="sticky top-0 z-40 border-b border-[rgba(212,175,55,0.28)] bg-[#060709]/90 backdrop-blur-xl">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Marca GL1 -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-black border border-[#D4AF37]/60 flex items-center justify-center shadow-[0_0_18px_rgba(212,175,55,0.16)]">
+          <svg viewBox="0 0 100 100" class="w-7 h-7" fill="none">
+            <defs>
+              <linearGradient id="glLogoGrad" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#F3E5AB" />
+                <stop offset="52%" stop-color="#D4AF37" />
+                <stop offset="100%" stop-color="#9A7316" />
+              </linearGradient>
+            </defs>
+            <path d="M22 68 L50 92 L78 68 L70 68 L50 84 L30 68 Z" fill="url(#glLogoGrad)" />
+            <path d="M48 31 C34 23, 18 33, 18 49 C18 63, 30 72, 43 69 C46 68, 49 66, 51 64 L44 58 C38 62, 28 60, 27 49 C26 39, 34 33, 44 37 Z" fill="url(#glLogoGrad)" />
+            <path d="M56 16 L34 62 L41 58 L54 32 L57 65 L86 50 L82 44 L64 53 Z" fill="url(#glLogoGrad)" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold tracking-tight text-base sm:text-lg gold-text">GL1 TERMINAL</span>
+            <span class="text-[10px] font-mono-num uppercase px-2 py-0.5 rounded border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#F3E5AB]">PRIVATE WEALTH</span>
+          </div>
+          <p class="text-[11px] text-[#9AA0AE]">Asesor Financiero • M.P 2157 CNV • Hoja: <span class="text-[#F3E5AB] font-mono-num">PORTAFOLIO</span></p>
+        </div>
+      </div>
+
+      <!-- Selector de Vista -->
+      <nav class="flex items-center gap-1.5 bg-black/70 p-1 rounded-lg border border-[rgba(212,175,55,0.2)]" aria-label="Vistas del terminal">
+        <button data-view="overview" class="tab-btn active px-3 py-1.5 rounded-md text-xs font-medium border border-transparent text-[#9AA0AE] hover:text-white cursor-pointer">Overview</button>
+        <button data-view="analytics" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium border border-transparent text-[#9AA0AE] hover:text-white cursor-pointer">Analítica</button>
+        <button data-view="table" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium border border-transparent text-[#9AA0AE] hover:text-white cursor-pointer">Tabla &amp; Export</button>
+      </nav>
+
+      <!-- Estado + Acciones -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/70 border border-[rgba(212,175,55,0.2)] text-xs">
+          <span id="liveDot" class="w-2 h-2 rounded-full bg-[#F59E0B]"></span>
+          <span id="syncBadgeText" class="text-[#F4F5F7] font-medium">Snapshot Local</span>
+          <span class="text-[#9AA0AE]">|</span>
+          <span id="clockDisplay" class="font-mono-num text-[#F3E5AB]">--:--:--</span>
+        </div>
+
+        <button id="syncSheetBtn" type="button" class="btn-gold px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer">
+          <span>⟳</span> Sincronizar Sheet
+        </button>
+        <button id="openConfigBtn" type="button" class="btn-terminal px-3 py-2 rounded-lg text-xs cursor-pointer">
+          Config / CSV URL
+        </button>
+        <label for="csvFileInput" class="btn-terminal px-3 py-2 rounded-lg text-xs cursor-pointer">
+          CSV Local
+        </label>
+        <input id="csvFileInput" type="file" accept=".csv,text/csv" class="hidden" />
+      </div>
+    </div>
+
+    <!-- CINTA SUPERIOR (TICKER STRIP) -->
+    <div class="ticker-wrap border-t border-[rgba(212,175,55,0.16)] bg-black/85 overflow-hidden py-1.5">
+      <div id="tickerTrack" class="ticker-track text-xs font-mono-num"></div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Banner de estado / diagnóstico CORS -->
+    <div id="diagBanner" class="glass-panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2.5">
+        <span id="diagDot" class="w-2.5 h-2.5 rounded-full bg-[#D4AF37] shrink-0"></span>
+        <span id="diagMessage" class="text-[#F4F5F7]">
+          Datos precargados de <strong>PORTAFOLIO</strong>. Última sync: <span id="lastSyncText" class="font-mono-num text-[#F3E5AB]">—</span>
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="corsModeTag" class="font-mono-num px-2 py-0.5 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#F3E5AB]">MODE: PRELOAD</span>
+        <button id="dismissDiagBtn" type="button" class="text-[#9AA0AE] hover:text-white cursor-pointer">✕</button>
+      </div>
+    </div>
+
+    <!-- VISTA: OVERVIEW (BENTO GRID ASIMÉTRICO) -->
+    <section id="view-overview" class="space-y-6">
+      <!-- 4 Tarjetas KPI -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <article class="glass-panel rounded-xl p-5">
+          <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-[#9AA0AE]">
+            <span>Total Portafolio (ARS)</span>
+            <span class="font-mono-num text-[#D4AF37]">ARS</span>
+          </div>
+          <div id="kpiArs" class="font-mono-num text-2xl sm:text-3xl font-bold gold-text mt-2">$ 0,00</div>
+          <div class="mt-3 h-1.5 w-full rounded-full bg-white/5 overflow-hidden">
+            <div class="h-full w-full bg-gradient-to-r from-[#9A7316] via-[#D4AF37] to-[#F3E5AB]"></div>
+          </div>
+          <div id="kpiPositionsNote" class="text-[11px] text-[#9AA0AE] mt-2">9 posiciones activas</div>
+        </article>
+
+        <article class="glass-panel rounded-xl p-5">
+          <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-[#9AA0AE]">
+            <span>Valor Equivalente (USD)</span>
+            <span class="font-mono-num text-[#10B981]">FX LIVE</span>
+          </div>
+          <div id="kpiUsd" class="font-mono-num text-2xl sm:text-3xl font-bold text-[#F4F5F7] mt-2">U$D 0,00</div>
+          <div class="mt-3 h-1.5 w-full rounded-full bg-white/5 overflow-hidden">
+            <div id="kpiUsdBar" class="h-full bg-[#10B981] transition-all duration-300" style="width: 78%"></div>
+          </div>
+          <div id="kpiTcNote" class="text-[11px] text-[#9AA0AE] mt-2 font-mono-num">TC ref: $ 1.662,32</div>
+        </article>
+
+        <article class="glass-panel rounded-xl p-5">
+          <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-[#9AA0AE]">
+            <span>Referencia VAL UVA</span>
+            <span class="font-mono-num text-[#F3E5AB]">INDEX</span>
+          </div>
+          <div id="kpiUva" class="font-mono-num text-2xl sm:text-3xl font-bold text-[#F3E5AB] mt-2">$ 2.263,41</div>
+          <div class="mt-3 h-1.5 w-full rounded-full bg-white/5 overflow-hidden">
+            <div id="kpiUvaBar" class="h-full bg-[#D4AF37]/80" style="width: 64%"></div>
+          </div>
+          <div id="kpiUvaEquiv" class="text-[11px] text-[#9AA0AE] mt-2 font-mono-num">Equiv: 0 UVAs</div>
+        </article>
+
+        <article class="glass-panel rounded-xl p-5">
+          <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-[#9AA0AE]">
+            <span>Mayor Concentración</span>
+            <span id="kpiTopPctBadge" class="font-mono-num text-[#F59E0B]">0.0%</span>
+          </div>
+          <div id="kpiTopName" class="font-display text-xl sm:text-2xl font-bold text-white mt-2 truncate">—</div>
+          <div class="mt-3 h-1.5 w-full rounded-full bg-white/5 overflow-hidden">
+            <div id="kpiTopBar" class="h-full bg-gradient-to-r from-[#D4AF37] to-[#F59E0B] transition-all duration-300" style="width: 36%"></div>
+          </div>
+          <div id="kpiHhiNote" class="text-[11px] text-[#9AA0AE] mt-2 font-mono-num">HHI: —</div>
+        </article>
+      </div>
+
+      <!-- Bento Grid Asimétrico Principal -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Gráfico Principal Interactivo (7 cols) -->
+        <article class="glass-panel rounded-xl p-5 lg:col-span-7 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="font-display text-lg font-semibold text-white">Distribución &amp; Peso Relativo</h2>
+              <p class="text-xs text-[#9AA0AE]">Alterná entre Dona Institucional, Barras Horizontales o Treemap/Burbujas</p>
+            </div>
+            <div class="flex items-center gap-1 bg-black/70 p-1 rounded-lg border border-[rgba(212,175,55,0.25)] text-xs">
+              <button data-chart="doughnut" class="chart-mode-btn px-2.5 py-1 rounded bg-[#D4AF37]/20 text-[#F3E5AB] font-medium cursor-pointer">Dona</button>
+              <button data-chart="bar" class="chart-mode-btn px-2.5 py-1 rounded text-[#9AA0AE] hover:text-white cursor-pointer">Barras</button>
+              <button data-chart="treemap" class="chart-mode-btn px-2.5 py-1 rounded text-[#9AA0AE] hover:text-white cursor-pointer">Treemap</button>
+            </div>
+          </div>
+
+          <div id="chartCanvasWrap" class="relative flex-1 min-h-[320px]">
+            <canvas id="mainChart"></canvas>
+          </div>
+          <div id="treemapWrap" class="hidden flex-1 min-h-[320px] grid grid-cols-2 sm:grid-cols-3 gap-2.5 content-stretch"></div>
+        </article>
+
+        <!-- Panel Concentración, Riesgo & Simulador FX (5 cols) -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- Simulador FX -->
+          <article class="glass-panel rounded-xl p-5">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="font-display text-base font-semibold text-[#F3E5AB]">Simulador Rápido Tipo de Cambio</h2>
+              <button id="resetFxBtn" type="button" class="text-[11px] font-mono-num text-[#D4AF37] hover:underline cursor-pointer">Reset Ref</button>
+            </div>
+            <div class="flex items-baseline justify-between gap-3 mb-3">
+              <span class="text-xs text-[#9AA0AE]">TC USD/ARS</span>
+              <div class="flex items-center gap-2">
+                <input id="fxNumberInput" type="number" step="0.01" min="100" class="w-32 bg-black border border-[#D4AF37]/40 rounded-lg px-2.5 py-1 text-right font-mono-num text-sm text-[#F3E5AB] outline-none" />
+              </div>
+            </div>
+            <input id="fxSlider" type="range" min="900" max="3000" step="1" class="gold-slider w-full cursor-pointer" />
+            <div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/10 text-xs">
+              <div>
+                <span class="text-[#9AA0AE] block">Variación vs Ref</span>
+                <span id="fxDeltaPct" class="font-mono-num font-semibold text-white">0.00%</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[#9AA0AE] block">Impacto USD</span>
+                <span id="fxDeltaUsd" class="font-mono-num font-semibold text-[#F3E5AB]">U$D 0,00</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Concentración y Riesgo -->
+          <article class="glass-panel rounded-xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-display text-base font-semibold text-white">Concentración &amp; Riesgo</h2>
+              <span id="hhiPill" class="text-[11px] font-mono-num px-2 py-0.5 rounded border border-[#D4AF37]/35 text-[#F3E5AB]">HHI: —</span>
+            </div>
+
+            <div class="space-y-3 mb-4" id="conceptBars"></div>
+
+            <div class="pt-3 border-t border-white/10">
+              <div class="text-[11px] uppercase tracking-wider text-[#9AA0AE] mb-2">Top 3 Posiciones</div>
+              <div id="top3List" class="space-y-1.5 text-xs font-mono-num"></div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Vista rápida de tabla debajo en Overview -->
+      <article class="glass-panel rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-display text-lg font-semibold text-white">Posiciones de PORTAFOLIO</h2>
+            <p class="text-xs text-[#9AA0AE]">Búsqueda instantánea, filtro por CONCEPTO y ordenamiento</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="conceptFilter" class="bg-black border border-[#D4AF37]/35 rounded-lg px-3 py-2 text-xs text-[#F4F5F7] outline-none">
+              <option value="ALL">Todos los conceptos</option>
+            </select>
+            <input id="searchInput" type="search" placeholder="Buscar compañía..." class="bg-black border border-[#D4AF37]/35 rounded-lg px-3 py-2 text-xs text-[#F4F5F7] placeholder-[#6F7685] outline-none w-48 sm:w-60" />
+            <button id="exportCsvBtn" type="button" class="btn-gold px-3.5 py-2 rounded-lg text-xs cursor-pointer">Exportar CSV</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[700px]">
+            <thead>
+              <tr class="border-b border-[rgba(212,175,55,0.28)] text-[11px] font-mono-num uppercase text-[#9AA0AE]">
+                <th class="py-3 px-3 cursor-pointer hover:text-[#F3E5AB]" data-sort="concept">Concepto</th>
+                <th class="py-3 px-3 cursor-pointer hover:text-[#F3E5AB]" data-sort="company">Compañía</th>
+                <th class="py-3 px-3 text-right cursor-pointer hover:text-[#F3E5AB]" data-sort="amount">Monto (ARS)</th>
+                <th class="py-3 px-3 text-right">Equiv. USD</th>
+                <th class="py-3 px-3 text-right cursor-pointer hover:text-[#F3E5AB]" data-sort="pct">Peso %</th>
+              </tr>
+            </thead>
+            <tbody id="portfolioTbody" class="divide-y divide-white/5 text-sm"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- VISTA: ANALÍTICA -->
+    <section id="view-analytics" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <article class="glass-panel rounded-xl p-5">
+          <h2 class="font-display text-lg font-semibold text-[#F3E5AB] mb-1">Participación por CONCEPTO</h2>
+          <p class="text-xs text-[#9AA0AE] mb-4">Lubri, PFTRA, CARTERA, CASH, A FAVOR</p>
+          <div class="h-[340px] relative"><canvas id="conceptChart"></canvas></div>
+        </article>
+        <article class="glass-panel rounded-xl p-5">
+          <h2 class="font-display text-lg font-semibold text-[#F3E5AB] mb-1">Curva de Concentración Acumulada</h2>
+          <p class="text-xs text-[#9AA0AE] mb-4">Peso acumulado desde la mayor posición</p>
+          <div class="h-[340px] relative"><canvas id="concentrationChart"></canvas></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- VISTA: TABLA & EXPORT -->
+    <section id="view-table" class="hidden space-y-5">
+      <article class="glass-panel rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-display text-xl font-semibold gold-text">Auditoría Completa &amp; Exportación</h2>
+            <p class="text-xs text-[#9AA0AE]">Copiá el CSV o descargalo listo para reportes institucionales</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="copyCsvBtn" type="button" class="btn-terminal px-3.5 py-2 rounded-lg text-xs cursor-pointer">Copiar CSV</button>
+            <button id="exportCsvBtn2" type="button" class="btn-gold px-3.5 py-2 rounded-lg text-xs cursor-pointer">Descargar CSV</button>
+          </div>
+        </div>
+        <pre id="csvPreview" class="bg-black/85 border border-[rgba(212,175,55,0.25)] rounded-xl p-4 text-xs font-mono-num text-[#F3E5AB] overflow-x-auto max-h-[460px]"></pre>
+      </article>
+    </section>
+  </main>
+
+  <!-- MODAL / DRAWER CONFIGURACIÓN GOOGLE SHEETS -->
+  <div id="configModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl w-full max-w-xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h3 class="font-display text-lg font-bold gold-text">Conexión Google Sheets • PORTAFOLIO</h3>
+          <p class="text-xs text-[#9AA0AE]">Configurá Sheet ID, GID o pegá una URL CSV publicada / Apps Script</p>
+        </div>
+        <button id="closeConfigBtn" type="button" class="text-[#9AA0AE] hover:text-white text-lg cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] uppercase tracking-wider text-[#9AA0AE] mb-1">Sheet ID</label>
+          <input id="sheetIdInput" type="text" class="w-full bg-black border border-[#D4AF37]/40 rounded-lg px-3 py-2 text-xs font-mono-num text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-[#9AA0AE] mb-1">GID Pestaña</label>
+          <input id="sheetGidInput" type="text" class="w-full bg-black border border-[#D4AF37]/40 rounded-lg px-3 py-2 text-xs font-mono-num text-white outline-none" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] uppercase tracking-wider text-[#9AA0AE] mb-1">URL CSV Publicada / Apps Script (opcional, prioridad)</label>
+        <input id="customCsvUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=106511202&single=true&output=csv" class="w-full bg-black border border-[#D4AF37]/40 rounded-lg px-3 py-2 text-xs font-mono-num text-white outline-none" />
+      </div>
+
+      <div class="rounded-xl bg-black/70 border border-[rgba(212,175,55,0.2)] p-3 text-[11px] text-[#9AA0AE] space-y-1">
+        <p class="text-[#F3E5AB] font-semibold">Nota de conectividad en GitHub Pages:</p>
+        <p>Si el fetch directo a <code>/export?format=csv</code> o <code>/gviz/tq</code> es bloqueado por CORS o permisos, el terminal intenta un fallback automático y te indica si debés usar <strong>Archivo → Compartir → Publicar en la web (CSV)</strong> o un <strong>Google Apps Script</strong>.</p>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <button id="saveAndSyncBtn" type="button" class="btn-gold px-4 py-2 rounded-lg text-xs cursor-pointer">Guardar y Sincronizar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURACIÓN & DATOS PRECARGADOS EXACTOS DE PORTAFOLIO
+    // =========================================================================
+    const DEFAULT_SHEET_ID = "1oRaSlgGLjWnA-UsvlufGtO30ZSrxM7eh";
+    const DEFAULT_GID = "106511202";
+
+    const PRELOADED_PORTFOLIO = [
+      { concept: "Lubri", company: "GELADAPERFORMANCE", amount: 10000000.00 },
+      { concept: "PFTRA", company: "REBANKING", amount: 6578716.71 },
+      { concept: "CARTERA", company: "BANCO DEL SOL", amount: 4744150.91 },
+      { concept: "CARTERA", company: "COCOS", amount: 3919944.95 },
+      { concept: "CARTERA", company: "BALANZ", amount: 991865.00 },
+      { concept: "A FAVOR", company: "ACTIVO", amount: 546873.28 },
+      { concept: "CASH", company: "AFI", amount: 474463.32 },
+      { concept: "CASH", company: "CASH", amount: 79403.24 },
+      { concept: "CARTERA", company: "YPF", amount: 19980.00 }
+    ];
+
+    const REF_USD = 1662.32;
+    const REF_UVA = 2263.41;
+
+    let state = {
+      sheetId: localStorage.getItem("gl1_sheet_id") || DEFAULT_SHEET_ID,
+      gid: localStorage.getItem("gl1_gid") || DEFAULT_GID,
+      customCsvUrl: localStorage.getItem("gl1_custom_csv") || "",
+      portfolio: PRELOADED_PORTFOLIO.map(x => ({ ...x })),
+      valUsd: REF_USD,
+      simUsd: REF_USD,
+      valUva: REF_UVA,
+      chartMode: "doughnut",
+      sortKey: "amount",
+      sortDir: "desc",
+      lastSync: null
+    };
+
+    let mainChart = null;
+    let conceptChart = null;
+    let concentrationChart = null;
+
+    const GOLD_PALETTE = ["#F3E5AB", "#D4AF37", "#B8860B", "#9A7316", "#E5C158", "#7A5812", "#F7ECC3", "#5E430D", "#C89D2B"];
+
+    // =========================================================================
+    // 2. UTILIDADES DE FORMATO & PARSER CSV ROBUSTO
+    // =========================================================================
+    const fmtArs = (n) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS" });
+    const fmtUsd = (n) => "U$D " + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function parseNum(raw) {
+      if (raw === null || raw === undefined) return 0;
+      let s = String(raw).trim().replace(/[^0-9,.\-]/g, "");
+      if (!s) return 0;
+      if (s.includes(",") && s.includes(".")) {
+        s = s.lastIndexOf(",") > s.lastIndexOf(".")
+          ? s.replace(/\./g, "").replace(",", ".")
+          : s.replace(/,/g, "");
+      } else if (s.includes(",")) {
+        const parts = s.split(",");
+        s = parts[1] && parts[1].length <= 2 ? s.replace(",", ".") : s.replace(/,/g, "");
+      }
+      const v = parseFloat(s);
+      return Number.isNaN(v) ? 0 : v;
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === "," && !inQuotes) { row.push(cell.trim()); cell = ""; }
+        else if ((ch === "\n" || ch === "\r") && !inQuotes) {
+          if (ch === "\r" && next === "\n") i++;
+          row.push(cell.trim());
+          if (row.some(v => v !== "")) rows.push(row);
+          row = []; cell = "";
+        } else { cell += ch; }
+      }
+      row.push(cell.trim());
+      if (row.some(v => v !== "")) rows.push(row);
+      return rows;
+    }
+
+    function extractPortfolio(rows) {
+      const items = [];
+      let inTable = false;
+      let detectedUsd = state.valUsd;
+      let detectedUva = state.valUva;
+
+      for (const r of rows) {
+        const upperRow = r.map(c => c.toUpperCase());
+        const joined = upperRow.join(" ");
+
+        const uvaIdx = upperRow.findIndex(c => c.includes("VAL UVA"));
+        if (uvaIdx !== -1 && r[uvaIdx + 1]) detectedUva = parseNum(r[uvaIdx + 1]) || detectedUva;
+
+        const usdIdx = upperRow.findIndex(c => c.includes("VAL USD"));
+        if (usdIdx !== -1 && r[usdIdx + 1]) detectedUsd = parseNum(r[usdIdx + 1]) || detectedUsd;
+
+        if (upperRow[0] === "CONCEPT" && upperRow[1] === "COMPANY") {
+          inTable = true;
+          continue;
+        }
+        if (inTable) {
+          if (!r[0] || joined.includes("FLUJO FONDOS") || joined.includes("TOTAL")) {
+            if (joined.includes("FLUJO FONDOS")) break;
+            continue;
+          }
+          const amount = parseNum(r[2]);
+          if (r[1] && amount > 0) {
+            items.push({ concept: r[0], company: r[1], amount });
+          }
+        }
+      }
+
+      // Fallback si es un CSV plano de 3+ columnas sin encabezado exacto
+      if (items.length === 0 && rows.length > 1) {
+        for (let i = 1; i < rows.length; i++) {
+          const r = rows[i];
+          const amount = parseNum(r[2]);
+          if (r[0] && r[1] && amount > 0) {
+            items.push({ concept: r[0], company: r[1], amount });
+          }
+        }
+      }
+
+      return { items, detectedUsd, detectedUva };
+    }
+
+    // =========================================================================
+    // 3. CÁLCULOS FINANCIEROS & RIESGO (HHI)
+    // =========================================================================
+    function computeMetrics() {
+      const totalArs = state.portfolio.reduce((s, x) => s + x.amount, 0);
+      const enriched = state.portfolio.map(x => ({
+        ...x,
+        pct: totalArs > 0 ? (x.amount / totalArs) * 100 : 0,
+        usdSim: state.simUsd > 0 ? x.amount / state.simUsd : 0
+      })).sort((a, b) => b.amount - a.amount);
+
+      const hhi = enriched.reduce((sum, x) => {
+        const share = totalArs > 0 ? (x.amount / totalArs) * 100 : 0;
+        return sum + share * share;
+      }, 0);
+
+      const byConceptMap = {};
+      enriched.forEach(x => {
+        byConceptMap[x.concept] = (byConceptMap[x.concept] || 0) + x.amount;
+      });
+      const byConcept = Object.entries(byConceptMap)
+        .map(([concept, amount]) => ({ concept, amount, pct: totalArs > 0 ? (amount / totalArs) * 100 : 0 }))
+        .sort((a, b) => b.amount - a.amount);
+
+      const totalUsdRef = state.valUsd > 0 ? totalArs / state.valUsd : 0;
+      const totalUsdSim = state.simUsd > 0 ? totalArs / state.simUsd : 0;
+
+      return { totalArs, enriched, hhi, byConcept, totalUsdRef, totalUsdSim };
+    }
+
+    // =========================================================================
+    // 4. RENDERIZADO UI
+    // =========================================================================
+    function renderAll() {
+      const { totalArs, enriched, hhi, byConcept, totalUsdRef, totalUsdSim } = computeMetrics();
+      const top = enriched[0];
+
+      // KPIs
+      document.getElementById("kpiArs").textContent = fmtArs(totalArs);
+      document.getElementById("kpiPositionsNote").textContent = `${enriched.length} posiciones activas`;
+      document.getElementById("kpiUsd").textContent = fmtUsd(totalUsdSim);
+      document.getElementById("kpiTcNote").textContent = `TC sim: $ ${state.simUsd.toLocaleString("es-AR", { minimumFractionDigits: 2 })} (Ref: $ ${state.valUsd.toLocaleString("es-AR", { minimumFractionDigits: 2 })})`;
+      document.getElementById("kpiUva").textContent = fmtArs(state.valUva);
+      document.getElementById("kpiUvaEquiv").textContent = `Equiv: ${(state.valUva > 0 ? totalArs / state.valUva : 0).toLocaleString("es-AR", { maximumFractionDigits: 0 })} UVAs`;
+
+      if (top) {
+        document.getElementById("kpiTopName").textContent = top.company;
+        document.getElementById("kpiTopPctBadge").textContent = `${top.pct.toFixed(1)}%`;
+        document.getElementById("kpiTopBar").style.width = `${Math.min(100, top.pct)}%`;
+      }
+      const riskLabel = hhi > 2500 ? "Alta" : hhi > 1500 ? "Moderada" : "Baja";
+      document.getElementById("kpiHhiNote").textContent = `HHI: ${Math.round(hhi)} (${riskLabel})`;
+      document.getElementById("hhiPill").textContent = `HHI: ${Math.round(hhi)}`;
+
+      // FX Sim delta
+      const fxDeltaPct = state.valUsd > 0 ? ((state.simUsd - state.valUsd) / state.valUsd) * 100 : 0;
+      const fxDeltaUsd = totalUsdSim - totalUsdRef;
+      const deltaPctEl = document.getElementById("fxDeltaPct");
+      deltaPctEl.textContent = `${fxDeltaPct >= 0 ? "+" : ""}${fxDeltaPct.toFixed(2)}%`;
+      deltaPctEl.className = `font-mono-num font-semibold ${fxDeltaPct >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}`;
+      const deltaUsdEl = document.getElementById("fxDeltaUsd");
+      deltaUsdEl.textContent = `${fxDeltaUsd >= 0 ? "+" : "-"}${fmtUsd(Math.abs(fxDeltaUsd))}`;
+      deltaUsdEl.className = `font-mono-num font-semibold ${fxDeltaUsd >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}`;
+
+      // Barras por concepto
+      document.getElementById("conceptBars").innerHTML = byConcept.map((c, idx) => `
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-[#F4F5F7]">${c.concept}</span>
+            <span class="font-mono-num text-[#F3E5AB]">${c.pct.toFixed(1)}%</span>
+          </div>
+          <div class="h-1.5 rounded-full bg-white/5 overflow-hidden">
+            <div class="h-full rounded-full" style="width:${Math.min(100, c.pct)}%; background:${GOLD_PALETTE[idx % GOLD_PALETTE.length]}"></div>
+          </div>
+        </div>
+      `).join("");
+
+      // Top 3
+      document.getElementById("top3List").innerHTML = enriched.slice(0, 3).map((item, idx) => `
+        <div class="flex items-center justify-between py-1 px-2 rounded bg-black/50 border border-white/5">
+          <span class="text-[#F4F5F7]"><strong class="text-[#D4AF37]">#${idx + 1}</strong> ${item.company}</span>
+          <span class="text-[#F3E5AB]">${item.pct.toFixed(1)}%</span>
+        </div>
+      `).join("");
+
+      // Filtro conceptos
+      const select = document.getElementById("conceptFilter");
+      const currentVal = select.value;
+      select.innerHTML = `<option value="ALL">Todos los conceptos</option>` +
+        byConcept.map(c => `<option value="${c.concept}">${c.concept}</option>`).join("");
+      if (byConcept.some(c => c.concept === currentVal)) select.value = currentVal;
+
+      renderTicker(enriched, totalArs, totalUsdSim);
+      renderTable(enriched);
+      renderMainChart(enriched, byConcept);
+      renderSecondaryCharts(byConcept, enriched);
+      renderCsvPreview(enriched);
+    }
+
+    function renderTicker(enriched, totalArs, totalUsdSim) {
+      const tokens = [
+        `GL1 TOTAL ARS: ${fmtArs(totalArs)}`,
+        `GL1 EQUIV USD: ${fmtUsd(totalUsdSim)}`,
+        `TC SIM: $ ${state.simUsd.toFixed(2)}`,
+        `VAL UVA: $ ${state.valUva.toFixed(2)}`,
+        ...enriched.map(x => `${x.company}: ${x.pct.toFixed(1)}%`)
+      ];
+      const html = tokens.map(t => `<span class="text-[#F3E5AB]">◆ ${t}</span>`).join("");
+      document.getElementById("tickerTrack").innerHTML = html + html;
+    }
+
+    function renderTable(enriched) {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const concept = document.getElementById("conceptFilter").value;
+
+      let rows = enriched.filter(x => {
+        const matchQ = !q || x.company.toLowerCase().includes(q) || x.concept.toLowerCase().includes(q);
+        const matchC = concept === "ALL" || x.concept === concept;
+        return matchQ && matchC;
+      });
+
+      rows.sort((a, b) => {
+        const va = a[state.sortKey], vb = b[state.sortKey];
+        if (typeof va === "string") return state.sortDir === "asc" ? va.localeCompare(vb) : vb.localeCompare(va);
+        return state.sortDir === "asc" ? va - vb : vb - va;
+      });
+
+      document.getElementById("portfolioTbody").innerHTML = rows.map(r => `
+        <tr class="hover:bg-[#D4AF37]/5 transition-colors">
+          <td class="py-3 px-3">
+            <span class="text-[11px] font-mono-num px-2 py-0.5 rounded border border-[#D4AF37]/35 bg-[#D4AF37]/10 text-[#F3E5AB]">${r.concept}</span>
+          </td>
+          <td class="py-3 px-3 font-medium text-white">${r.company}</td>
+          <td class="py-3 px-3 text-right font-mono-num text-[#F3E5AB]">${fmtArs(r.amount)}</td>
+          <td class="py-3 px-3 text-right font-mono-num text-[#9AA0AE]">${fmtUsd(r.usdSim)}</td>
+          <td class="py-3 px-3 text-right font-mono-num">
+            <div class="inline-flex items-center gap-2 justify-end">
+              <div class="w-16 h-1.5 rounded-full bg-white/10 overflow-hidden hidden sm:block">
+                <div class="h-full bg-[#D4AF37]" style="width:${Math.min(100, r.pct)}%"></div>
+              </div>
+              <span class="text-white">${r.pct.toFixed(1)}%</span>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderMainChart(enriched, byConcept) {
+      const canvasWrap = document.getElementById("chartCanvasWrap");
+      const treemapWrap = document.getElementById("treemapWrap");
+
+      if (state.chartMode === "treemap") {
+        canvasWrap.classList.add("hidden");
+        treemapWrap.classList.remove("hidden");
+        const maxAmt = enriched[0]?.amount || 1;
+        treemapWrap.innerHTML = enriched.map((item, idx) => {
+          const spanClass = idx === 0 ? "sm:col-span-2 row-span-2" : "";
+          const alpha = 0.14 + Math.min(0.42, (item.amount / maxAmt) * 0.42);
+          return `
+            <div class="${spanClass} rounded-xl p-3.5 border border-[#D4AF37]/35 flex flex-col justify-between" style="background:rgba(212,175,55,${alpha.toFixed(2)})">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-black/50 text-[#F3E5AB]">${item.concept}</span>
+                <span class="text-xs font-mono-num font-bold text-white">${item.pct.toFixed(1)}%</span>
+              </div>
+              <div class="mt-2">
+                <div class="font-display font-bold text-sm text-white truncate">${item.company}</div>
+                <div class="font-mono-num text-xs text-[#F3E5AB]">${fmtArs(item.amount)}</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+        return;
+      }
+
+      treemapWrap.classList.add("hidden");
+      canvasWrap.classList.remove("hidden");
+
+      const ctx = document.getElementById("mainChart").getContext("2d");
+      if (mainChart) mainChart.destroy();
+
+      if (state.chartMode === "doughnut") {
+        mainChart = new Chart(ctx, {
+          type: "doughnut",
+          data: {
+            labels: byConcept.map(c => c.concept),
+            datasets: [{
+              data: byConcept.map(c => c.amount),
+              backgroundColor: GOLD_PALETTE,
+              borderColor: "#090A0D",
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "62%",
+            plugins: {
+              legend: { position: "bottom", labels: { color: "#D5D8E0", padding: 14, font: { family: "JetBrains Mono", size: 11 } } }
+            }
+          }
+        });
+      } else {
+        mainChart = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: enriched.map(x => x.company),
+            datasets: [{
+              label: "Monto ARS",
+              data: enriched.map(x => x.amount),
+              backgroundColor: "#D4AF37",
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: "#9AA0AE", font: { family: "JetBrains Mono", size: 10 } }, grid: { color: "rgba(212,175,55,0.1)" } },
+              y: { ticks: { color: "#F4F5F7", font: { size: 11 } }, grid: { display: false } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderSecondaryCharts(byConcept, enriched) {
+      const cCtx = document.getElementById("conceptChart")?.getContext("2d");
+      if (cCtx) {
+        if (conceptChart) conceptChart.destroy();
+        conceptChart = new Chart(cCtx, {
+          type: "bar",
+          data: {
+            labels: byConcept.map(c => c.concept),
+            datasets: [{
+              label: "ARS",
+              data: byConcept.map(c => c.amount),
+              backgroundColor: GOLD_PALETTE,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: "#F4F5F7" }, grid: { display: false } },
+              y: { ticks: { color: "#9AA0AE" }, grid: { color: "rgba(212,175,55,0.12)" } }
+            }
+          }
+        });
+      }
+
+      const kCtx = document.getElementById("concentrationChart")?.getContext("2d");
+      if (kCtx) {
+        if (concentrationChart) concentrationChart.destroy();
+        let acc = 0;
+        const cum = enriched.map(x => { acc += x.pct; return Number(acc.toFixed(2)); });
+        concentrationChart = new Chart(kCtx, {
+          type: "line",
+          data: {
+            labels: enriched.map(x => x.company),
+            datasets: [{
+              label: "% Acumulado",
+              data: cum,
+              borderColor: "#F3E5AB",
+              backgroundColor: "rgba(212,175,55,0.18)",
+              fill: true,
+              tension: 0.3,
+              pointBackgroundColor: "#D4AF37"
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { ticks: { color: "#9AA0AE", maxRotation: 45, font: { size: 10 } }, grid: { display: false } },
+              y: { min: 0, max: 100, ticks: { color: "#9AA0AE" }, grid: { color: "rgba(212,175,55,0.12)" } }
+            }
+          }
+        });
+      }
+    }
+
+    function buildCSV(enriched) {
+      const lines = ["CONCEPT,COMPANY,AMOUNT_ARS,WEIGHT_PCT"];
+      enriched.forEach(x => lines.push(`"${x.concept}","${x.company}",${x.amount.toFixed(2)},${x.pct.toFixed(2)}`));
+      return lines.join("\n");
+    }
+
+    function renderCsvPreview(enriched) {
+      document.getElementById("csvPreview").textContent = buildCSV(enriched);
+    }
+
+    // =========================================================================
+    // 5. SINCRONIZACIÓN GOOGLE SHEETS (CON FALLBACKS & DIAGNÓSTICO)
+    // =========================================================================
+    function setDiag(msg, mode, color) {
+      document.getElementById("diagMessage").innerHTML = `${msg} Última sync: <span class="font-mono-num text-[#F3E5AB]">${state.lastSync || "—"}</span>`;
+      document.getElementById("corsModeTag").textContent = `MODE: ${mode}`;
+      document.getElementById("diagDot").style.background = color;
+      document.getElementById("liveDot").style.background = color;
+      document.getElementById("syncBadgeText").textContent = mode;
+    }
+
+    async function syncGoogleSheet() {
+      setDiag("Sincronizando en vivo con Google Sheets (PORTAFOLIO)...", "SYNCING", "#F59E0B");
+
+      const candidates = [];
+      if (state.customCsvUrl.trim()) {
+        candidates.push(state.customCsvUrl.trim());
+      }
+      candidates.push(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(state.sheetId)}/export?format=csv&gid=${encodeURIComponent(state.gid)}`);
+      candidates.push(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(state.sheetId)}/gviz/tq?tqx=out:csv&gid=${encodeURIComponent(state.gid)}`);
+
+      for (const url of candidates) {
+        try {
+          const sep = url.includes("?") ? "&" : "?";
+          const res = await fetch(`${url}${sep}_t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) continue;
+          const text = await res.text();
+          if (text.trim().startsWith("<!DOCTYPE") || text.includes("<html")) continue;
+
+          const rows = parseCSV(text);
+          const { items, detectedUsd, detectedUva } = extractPortfolio(rows);
+          if (items.length === 0) continue;
+
+          state.portfolio = items;
+          state.valUsd = detectedUsd;
+          state.simUsd = detectedUsd;
+          state.valUva = detectedUva;
+          state.lastSync = new Date().toLocaleTimeString("es-AR");
+
+          syncFxInputs();
+          renderAll();
+          setDiag(`Sincronizado en vivo (${items.length} activos).`, "LIVE SHEET", "#10B981");
+          return;
+        } catch (_) {
+          // Probar siguiente candidato
+        }
+      }
+
+      setDiag(
+        "Fetch directo bloqueado por CORS o permisos. Activá <strong>Publicar en la web (CSV)</strong>, usá <strong>Apps Script</strong> o cargá un <strong>CSV Local</strong>.",
+        "CORS / LOCKED",
+        "#EF4444"
+      );
+    }
+
+    // =========================================================================
+    // 6. EVENTOS & CONTROLES
+    // =========================================================================
+    function syncFxInputs() {
+      document.getElementById("fxSlider").value = Math.round(state.simUsd);
+      document.getElementById("fxNumberInput").value = state.simUsd.toFixed(2);
+    }
+
+    function downloadCSV() {
+      const { enriched } = computeMetrics();
+      const blob = new Blob([buildCSV(enriched)], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `GL1_PORTAFOLIO_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    document.getElementById("syncSheetBtn").addEventListener("click", syncGoogleSheet);
+
+    // Vistas
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const v = btn.dataset.view;
+        document.getElementById("view-overview").classList.toggle("hidden", v !== "overview");
+        document.getElementById("view-analytics").classList.toggle("hidden", v !== "analytics");
+        document.getElementById("view-table").classList.toggle("hidden", v !== "table");
+        renderAll();
+      });
+    });
+
+    // Modos de gráfico
+    document.querySelectorAll(".chart-mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".chart-mode-btn").forEach(b => {
+          b.className = "chart-mode-btn px-2.5 py-1 rounded text-[#9AA0AE] hover:text-white cursor-pointer";
+        });
+        btn.className = "chart-mode-btn px-2.5 py-1 rounded bg-[#D4AF37]/20 text-[#F3E5AB] font-medium cursor-pointer";
+        state.chartMode = btn.dataset.chart;
+        const { enriched, byConcept } = computeMetrics();
+        renderMainChart(enriched, byConcept);
+      });
+    });
+
+    // FX Simulator
+    document.getElementById("fxSlider").addEventListener("input", e => {
+      state.simUsd = Math.max(1, Number(e.target.value) || state.valUsd);
+      document.getElementById("fxNumberInput").value = state.simUsd.toFixed(2);
+      renderAll();
+    });
+    document.getElementById("fxNumberInput").addEventListener("input", e => {
+      const val = Number(e.target.value);
+      if (val > 0) {
+        state.simUsd = val;
+        document.getElementById("fxSlider").value = Math.min(3000, Math.max(900, Math.round(val)));
+        renderAll();
+      }
+    });
+    document.getElementById("resetFxBtn").addEventListener("click", () => {
+      state.simUsd = state.valUsd;
+      syncFxInputs();
+      renderAll();
+    });
+
+    // Filtros & Orden
+    document.getElementById("searchInput").addEventListener("input", () => renderTable(computeMetrics().enriched));
+    document.getElementById("conceptFilter").addEventListener("change", () => renderTable(computeMetrics().enriched));
+    document.querySelectorAll("th[data-sort]").forEach(th => {
+      th.addEventListener("click", () => {
+        const k = th.dataset.sort;
+        state.sortDir = state.sortKey === k && state.sortDir === "desc" ? "asc" : "desc";
+        state.sortKey = k;
+        renderTable(computeMetrics().enriched);
+      });
+    });
+
+    // Export & CSV Local
+    document.getElementById("exportCsvBtn").addEventListener("click", downloadCSV);
+    document.getElementById("exportCsvBtn2").addEventListener("click", downloadCSV);
+    document.getElementById("copyCsvBtn").addEventListener("click", () => {
+      const txt = buildCSV(computeMetrics().enriched);
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      setDiag("CSV copiado al portapapeles.", "CLIPBOARD", "#10B981");
+    });
+
+    document.getElementById("csvFileInput").addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const rows = parseCSV(String(ev.target?.result || ""));
+        const { items, detectedUsd, detectedUva } = extractPortfolio(rows);
+        if (items.length > 0) {
+          state.portfolio = items;
+          state.valUsd = detectedUsd;
+          state.simUsd = detectedUsd;
+          state.valUva = detectedUva;
+          state.lastSync = new Date().toLocaleTimeString("es-AR");
+          syncFxInputs();
+          renderAll();
+          setDiag(`Cargado CSV local: <strong>${file.name}</strong> (${items.length} filas).`, "LOCAL CSV", "#10B981");
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+      e.target.value = "";
+    });
+
+    // Modal Config
+    const modal = document.getElementById("configModal");
+    document.getElementById("openConfigBtn").addEventListener("click", () => {
+      document.getElementById("sheetIdInput").value = state.sheetId;
+      document.getElementById("sheetGidInput").value = state.gid;
+      document.getElementById("customCsvUrlInput").value = state.customCsvUrl;
+      modal.classList.remove("hidden");
+    });
+    document.getElementById("closeConfigBtn").addEventListener("click", () => modal.classList.add("hidden"));
+    modal.addEventListener("click", e => { if (e.target === modal) modal.classList.add("hidden"); });
+
+    document.getElementById("saveAndSyncBtn").addEventListener("click", () => {
+      state.sheetId = document.getElementById("sheetIdInput").value.trim() || DEFAULT_SHEET_ID;
+      state.gid = document.getElementById("sheetGidInput").value.trim() || DEFAULT_GID;
+      state.customCsvUrl = document.getElementById("customCsvUrlInput").value.trim();
+      localStorage.setItem("gl1_sheet_id", state.sheetId);
+      localStorage.setItem("gl1_gid", state.gid);
+      localStorage.setItem("gl1_custom_csv", state.customCsvUrl);
+      modal.classList.add("hidden");
+      syncGoogleSheet();
+    });
+
+    document.getElementById("dismissDiagBtn").addEventListener("click", () => {
+      document.getElementById("diagBanner").classList.add("hidden");
+    });
+
+    // Reloj en vivo
+    setInterval(() => {
+      document.getElementById("clockDisplay").textContent = new Date().toLocaleTimeString("es-AR");
+    }, 1000);
+
+    // Inicio
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("clockDisplay").textContent = new Date().toLocaleTimeString("es-AR");
+      syncFxInputs();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
