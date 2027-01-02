@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GL1 • Private Wealth Terminal</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg-black: #030303;
+      --bg-panel: rgba(14, 14, 16, 0.88);
+      --gold-light: #f3e5ab;
+      --gold: #d4af37;
+      --gold-dark: #996515;
+      --border-gold: rgba(212, 175, 55, 0.32);
+      --text-main: #f5f5f5;
+      --text-muted: #9a9a9e;
+      --green: #2ecc71;
+      --red: #e74c3c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+    body {
+      background:
+        linear-gradient(rgba(212, 175, 55, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(212, 175, 55, 0.03) 1px, transparent 1px),
+        radial-gradient(circle at top right, #1f1705 0%, var(--bg-black) 58%);
+      background-size: 36px 36px, 36px 36px, 100% 100%;
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    /* Pantalla de Login */
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at center, rgba(212, 175, 55, 0.14) 0%, rgba(0, 0, 0, 0.96) 62%);
+      backdrop-filter: blur(12px);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: #0b0b0c;
+      border: 1px solid var(--gold);
+      border-radius: 16px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 32px rgba(212, 175, 55, 0.14);
+    }
+
+    .auth-logo {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 18px;
+      border-radius: 16px;
+      border: 1px solid var(--gold);
+      background: #050505;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      background-image: linear-gradient(135deg, var(--gold-light), var(--gold), var(--gold-dark));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      box-shadow: 0 0 24px rgba(212, 175, 55, 0.22);
+    }
+
+    .auth-card h2 {
+      font-size: 22px;
+      margin-bottom: 8px;
+      background: linear-gradient(90deg, var(--gold-light), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .auth-card p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 22px;
+    }
+
+    #gsiBtn { display: flex; justify-content: center; min-height: 44px; }
+
+    .auth-error {
+      margin-top: 16px !important;
+      margin-bottom: 0 !important;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(231, 76, 60, 0.12);
+      border: 1px solid rgba(231, 76, 60, 0.45);
+      color: #ff8e82 !important;
+      font-size: 12px !important;
+    }
+
+    /* App principal */
+    .hidden { display: none !important; }
+    .container { max-width: 1360px; margin: 0 auto; padding: 20px 24px 40px; }
+
+    .ticker-bar {
+      display: flex;
+      gap: 24px;
+      overflow-x: auto;
+      padding: 8px 16px;
+      margin-bottom: 18px;
+      background: rgba(10, 10, 12, 0.9);
+      border: 1px solid var(--border-gold);
+      border-radius: 10px;
+      font-size: 12px;
+      white-space: nowrap;
+      color: var(--text-muted);
+    }
+    .ticker-bar strong { color: var(--gold-light); margin-left: 4px; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-gold);
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo-gl {
+      width: 50px; height: 50px; border-radius: 12px;
+      border: 1px solid var(--gold); background: #070707;
+      display: grid; place-items: center;
+      font-size: 20px; font-weight: 800; letter-spacing: 1px;
+      background-image: linear-gradient(135deg, var(--gold-light), var(--gold), var(--gold-dark));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    .brand h1 {
+      font-size: 20px;
+      background: linear-gradient(90deg, var(--gold-light), var(--gold));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, .file-label {
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    button:hover, .file-label:hover { opacity: 0.9; }
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      color: #000;
+      border: none;
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--gold-light);
+      border: 1px solid var(--border-gold);
+    }
+    .btn-danger {
+      background: transparent;
+      color: #ff9c92;
+      border: 1px solid rgba(231, 76, 60, 0.45);
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-gold);
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--gold); margin-right: 8px;
+    }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tab-btn {
+      background: #0d0d0f; color: var(--text-muted); border: 1px solid var(--border-gold);
+      padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(212,175,55,0.22), rgba(153,101,21,0.12));
+      color: var(--gold-light);
+      border-color: var(--gold);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 18px;
+      backdrop-filter: blur(8px);
+    }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--text-muted); }
+    .kpi-value { font-size: 24px; font-weight: 700; margin-top: 8px; color: var(--gold-light); word-break: break-word; }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .card h2 { font-size: 14px; color: var(--gold); font-weight: 600; }
+    .chart-box { position: relative; height: 290px; }
+
+    .sim-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .input-dark {
+      background: #070708;
+      border: 1px solid var(--border-gold);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; }
+    th { color: var(--gold); font-size: 11px; letter-spacing: 0.6px; }
+    tr:hover td { background: rgba(212, 175, 55, 0.05); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; border: 1px solid var(--border-gold); color: var(--gold-light);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- VALIDACIÓN DE ACCESO EXCLUSIVO POR GMAIL -->
+  <div id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <div class="auth-logo">GL</div>
+      <h2>Portfolio GL1</h2>
+      <p>Terminal privada. Iniciá sesión con <strong>geladainvest@gmail.com</strong> para acceder al dashboard.</p>
+      <div id="gsiBtn"></div>
+      <p id="authError" class="auth-error hidden"></p>
+    </div>
+  </div>
+
+  <!-- DASHBOARD PRINCIPAL -->
+  <main id="dashboardApp" class="container hidden">
+    <div class="ticker-bar" id="tickerBar">
+      <span>PORTFOLIO GL1 <strong>$ 27.355.397,41</strong></span>
+      <span>USD REF <strong id="tickerUsd">$ 1.662,32</strong></span>
+      <span>UVA REF <strong id="tickerUva">$ 2.263,41</strong></span>
+      <span>USUARIO <strong id="userEmailBadge">geladainvest@gmail.com</strong></span>
+    </div>
+
+    <header>
+      <div class="brand">
+        <div class="logo-gl">GL</div>
+        <div>
+          <h1>Portfolio GL1 • Private Terminal</h1>
+          <p>Asesor Financiero • M.P 2157 CNV • Hoja: PORTAFOLIO</p>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="syncBtn" class="btn-gold">⟳ Sincronizar Sheet</button>
+        <label class="file-label btn-outline">
+          Cargar CSV Local
+          <input type="file" id="csvInput" accept=".csv" hidden />
+        </label>
+        <button id="logoutBtn" class="btn-danger">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <div class="status-bar">
+      <div><span class="dot" id="statusDot"></span><span id="statusText">Sesión verificada. Listo para sincronizar con PORTAFOLIO.</span></div>
+      <div id="lastUpdate">Última actualización: —</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="overview">Overview</button>
+      <button class="tab-btn" data-tab="analytics">Analítica & Riesgo</button>
+      <button class="tab-btn" data-tab="table">Tabla & Export</button>
+    </div>
+
+    <!-- KPIs -->
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Total Portafolio (ARS)</div>
+        <div class="kpi-value" id="kpiTotalArs">$ 0,00</div>
+        <div class="kpi-sub" id="kpiCount">0 posiciones</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Total Portafolio (USD)</div>
+        <div class="kpi-value" id="kpiTotalUsd">U$D 0,00</div>
+        <div class="kpi-sub" id="kpiUsdRef">TC ref: $ 1.662,32</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Valor UVA</div>
+        <div class="kpi-value" id="kpiUva">$ 2.263,41</div>
+        <div class="kpi-sub">Referencia de la hoja</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Concentración HHI</div>
+        <div class="kpi-value" id="kpiHhi">0</div>
+        <div class="kpi-sub" id="kpiTopCompany">—</div>
+      </div>
+    </section>
+
+    <!-- TAB: OVERVIEW -->
+    <section id="tab-overview" class="bento">
+      <div class="card">
+        <div class="card-head">
+          <h2>Distribución por Concepto</h2>
+          <select id="chartMode" class="input-dark">
+            <option value="doughnut">Dona</option>
+            <option value="bar">Barras Horizontales</option>
+          </select>
+        </div>
+        <div class="chart-box"><canvas id="donutChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Tenencia por Compañía (ARS)</h2>
+        </div>
+        <div class="chart-box"><canvas id="barChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- TAB: ANALYTICS -->
+    <section id="tab-analytics" class="card hidden" style="margin-bottom:18px;">
+      <div class="card-head">
+        <h2>Simulador de Tipo de Cambio (USD / ARS)</h2>
+      </div>
+      <div class="sim-row">
+        <label for="simTc">TC Simulado (ARS):</label>
+        <input type="number" id="simTc" class="input-dark" value="1662.32" step="10" />
+        <div>Valor equivalente en USD: <strong id="simResult" style="color:var(--gold-light);">U$D 0,00</strong></div>
+      </div>
+    </section>
+
+    <!-- TAB: TABLE -->
+    <section id="tab-table" class="card">
+      <div class="card-head">
+        <h2>Detalle de PORTAFOLIO</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <select id="conceptFilter" class="input-dark"><option value="ALL">Todos los conceptos</option></select>
+          <input type="text" id="searchInput" class="input-dark" placeholder="Buscar compañía..." />
+          <button id="exportBtn" class="btn-outline">Exportar CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="portfolioTable">
+          <thead>
+            <tr>
+              <th>CONCEPT</th>
+              <th>COMPANY</th>
+              <th class="num">AMOUNT (ARS)</th>
+              <th class="num">%</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // === CONFIGURACIÓN DE ACCESO GOOGLE ===
+    const ALLOWED_EMAIL = "geladainvest@gmail.com";
+    const GOOGLE_CLIENT_ID = "841636932428-jl6ma6ot53rqgoigbp9e4pmk85ksomi9.apps.googleusercontent.com";
+
+    // === CONFIGURACIÓN GOOGLE SHEETS (PORTAFOLIO) ===
+    const SHEET_ID = "1oRaSlgGLjWnA-UsvlufGtO30ZSrxM7eh";
+    const GID = "106511202";
+    const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`;
+
+    let portfolioData = [
+      { concept: "Lubri", company: "GELADAPERFORMANCE", amount: 10000000.00, pct: 36.6 },
+      { concept: "PFTRA", company: "REBANKING", amount: 6578716.71, pct: 24.0 },
+      { concept: "CARTERA", company: "BANCO DEL SOL", amount: 4744150.91, pct: 17.3 },
+      { concept: "CARTERA", company: "COCOS", amount: 3919944.95, pct: 14.3 },
+      { concept: "CARTERA", company: "BALANZ", amount: 991865.00, pct: 3.6 },
+      { concept: "A FAVOR", company: "ACTIVO", amount: 546873.28, pct: 2.0 },
+      { concept: "CASH", company: "AFI", amount: 474463.32, pct: 1.7 },
+      { concept: "CASH", company: "CASH", amount: 79403.24, pct: 0.3 },
+      { concept: "CARTERA", company: "YPF", amount: 19980.00, pct: 0.1 }
+    ];
+
+    let valUsd = 1662.32;
+    let valUva = 2263.41;
+    let donutChart = null;
+    let barChart = null;
+
+    function decodeJwtPayload(token) {
+      const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const json = decodeURIComponent(
+        atob(base64).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")
+      );
+      return JSON.parse(json);
+    }
+
+    function unlockDashboard(email) {
+      document.getElementById("authGate").classList.add("hidden");
+      document.getElementById("dashboardApp").classList.remove("hidden");
+      document.getElementById("userEmailBadge").textContent = email;
+      renderDashboard();
+    }
+
+    function handleCredentialResponse(response) {
+      const errEl = document.getElementById("authError");
+      try {
+        const payload = decodeJwtPayload(response.credential);
+        const email = (payload.email || "").toLowerCase();
+        if (payload.email_verified && email === ALLOWED_EMAIL) {
+          sessionStorage.setItem("gl_auth_token", response.credential);
+          errEl.classList.add("hidden");
+          unlockDashboard(email);
+        } else {
+          errEl.textContent = `Acceso denegado para ${payload.email || "esta cuenta"}. Solo se permite ${ALLOWED_EMAIL}.`;
+          errEl.classList.remove("hidden");
+        }
+      } catch (e) {
+        errEl.textContent = "No se pudo validar la credencial de Google.";
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    function initGoogleAuth() {
+      const saved = sessionStorage.getItem("gl_auth_token");
+      if (saved) {
+        try {
+          const p = decodeJwtPayload(saved);
+          if (p.exp * 1000 > Date.now() && (p.email || "").toLowerCase() === ALLOWED_EMAIL) {
+            unlockDashboard(p.email);
+            return;
+          }
+        } catch (_) {}
+        sessionStorage.removeItem("gl_auth_token");
+      }
+
+      if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleCredentialResponse
+        });
+        google.accounts.id.renderButton(document.getElementById("gsiBtn"), {
+          theme: "filled_black",
+          size: "large",
+          text: "signin_with",
+          shape: "rectangular"
+        });
+      } else {
+        setTimeout(initGoogleAuth, 250);
+      }
+    }
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      sessionStorage.removeItem("gl_auth_token");
+      location.reload();
+    });
+
+    // === UTILIDADES Y RENDER ===
+    const fmtArs = n => n.toLocaleString("es-AR", { style: "currency", currency: "ARS" });
+    const fmtUsd = n => "U$D " + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function setStatus(msg, color = "#d4af37") {
+      document.getElementById("statusText").textContent = msg;
+      document.getElementById("statusDot").style.background = color;
+    }
+
+    function parseNumber(val) {
+      if (!val) return 0;
+      let s = String(val).replace(/[^0-9,.\-]/g, "");
+      if (s.includes(",") && s.includes(".")) {
+        s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+      } else if (s.includes(",")) {
+        const parts = s.split(",");
+        s = parts[1] && parts[1].length <= 2 ? s.replace(",", ".") : s.replace(/,/g, "");
+      }
+      const n = parseFloat(s);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === "," && !inQuotes) { row.push(cell.trim()); cell = ""; }
+        else if ((ch === "\n" || ch === "\r") && !inQuotes) {
+          if (ch === "\r" && next === "\n") i++;
+          row.push(cell.trim());
+          if (row.some(v => v !== "")) rows.push(row);
+          row = []; cell = "";
+        } else { cell += ch; }
+      }
+      row.push(cell.trim());
+      if (row.some(v => v !== "")) rows.push(row);
+      return rows;
+    }
+
+    function extractPortfolioFromCSV(rows) {
+      const parsed = [];
+      let inTable = false;
+      for (const r of rows) {
+        const line = r.join(" ").toUpperCase();
+        if (line.includes("VAL UVA")) {
+          const idx = r.findIndex(c => c.toUpperCase().includes("VAL UVA"));
+          if (idx !== -1 && r[idx + 1]) valUva = parseNumber(r[idx + 1]) || valUva;
+        }
+        if (line.includes("VAL USD")) {
+          const idx = r.findIndex(c => c.toUpperCase().includes("VAL USD"));
+          if (idx !== -1 && r[idx + 1]) valUsd = parseNumber(r[idx + 1]) || valUsd;
+        }
+        if (r[0]?.toUpperCase() === "CONCEPT" && r[1]?.toUpperCase() === "COMPANY") {
+          inTable = true; continue;
+        }
+        if (inTable) {
+          if (!r[0] || line.includes("FLUJO FONDOS")) break;
+          const amount = parseNumber(r[2]);
+          const pct = parseNumber(r[3]);
+          if (r[1] && amount > 0) parsed.push({ concept: r[0], company: r[1], amount, pct });
+        }
+      }
+      return parsed;
+    }
+
+    function renderDashboard() {
+      const totalArs = portfolioData.reduce((s, i) => s + i.amount, 0);
+      const totalUsd = valUsd > 0 ? totalArs / valUsd : 0;
+      const sorted = [...portfolioData].sort((a, b) => b.amount - a.amount);
+      const hhi = sorted.reduce((s, i) => s + Math.pow((totalArs ? (i.amount / totalArs) * 100 : 0), 2), 0);
+
+      document.getElementById("kpiTotalArs").textContent = fmtArs(totalArs);
+      document.getElementById("kpiTotalUsd").textContent = fmtUsd(totalUsd);
+      document.getElementById("kpiUsdRef").textContent = `TC ref: ${fmtArs(valUsd)}`;
+      document.getElementById("kpiUva").textContent = fmtArs(valUva);
+      document.getElementById("kpiCount").textContent = `${portfolioData.length} posiciones activas`;
+      document.getElementById("kpiHhi").textContent = Math.round(hhi).toLocaleString("es-AR");
+      document.getElementById("kpiTopCompany").textContent = sorted[0] ? `Mayor: ${sorted[0].company}` : "—";
+      document.getElementById("tickerUsd").textContent = fmtArs(valUsd);
+      document.getElementById("tickerUva").textContent = fmtArs(valUva);
+      document.getElementById("simTc").value = valUsd.toFixed(2);
+      updateSim();
+
+      const sel = document.getElementById("conceptFilter");
+      const prev = sel.value;
+      const concepts = [...new Set(portfolioData.map(i => i.concept))];
+      sel.innerHTML = `<option value="ALL">Todos los conceptos</option>` +
+        concepts.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (concepts.includes(prev)) sel.value = prev;
+
+      renderTable();
+      renderCharts(sorted);
+      document.getElementById("lastUpdate").textContent = "Última actualización: " + new Date().toLocaleTimeString("es-AR");
+    }
+
+    function updateSim() {
+      const totalArs = portfolioData.reduce((s, i) => s + i.amount, 0);
+      const tc = parseFloat(document.getElementById("simTc").value) || valUsd;
+      document.getElementById("simResult").textContent = fmtUsd(tc > 0 ? totalArs / tc : 0);
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      const c = document.getElementById("conceptFilter").value;
+      const totalArs = portfolioData.reduce((s, i) => s + i.amount, 0);
+      const filtered = portfolioData
+        .filter(i => (c === "ALL" || i.concept === c) && (i.company.toLowerCase().includes(q) || i.concept.toLowerCase().includes(q)))
+        .sort((a, b) => b.amount - a.amount);
+
+      document.querySelector("#portfolioTable tbody").innerHTML = filtered.map(i => {
+        const pct = totalArs > 0 ? (i.amount / totalArs) * 100 : i.pct;
+        return `<tr>
+          <td><span class="badge">${i.concept}</span></td>
+          <td><strong>${i.company}</strong></td>
+          <td class="num">${fmtArs(i.amount)}</td>
+          <td class="num">${pct.toFixed(1)}%</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderCharts(sorted) {
+      const goldPalette = ["#f3e5ab", "#d4af37", "#c5a028", "#aa820a", "#8a6d3b", "#e6c200", "#b8860b", "#6e5210"];
+      const byConcept = {};
+      sorted.forEach(i => { byConcept[i.concept] = (byConcept[i.concept] || 0) + i.amount; });
+
+      const mode = document.getElementById("chartMode").value;
+      if (donutChart) donutChart.destroy();
+      donutChart = new Chart(document.getElementById("donutChart"), {
+        type: mode,
+        data: {
+          labels: Object.keys(byConcept),
+          datasets: [{ data: Object.values(byConcept), backgroundColor: goldPalette, borderColor: "#000", borderWidth: 2 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: mode === "bar" ? "y" : "x",
+          plugins: { legend: { display: mode === "doughnut", position: "bottom", labels: { color: "#d8d8d8", boxWidth: 12 } } },
+          scales: mode === "bar" ? {
+            x: { ticks: { color: "#b0b0b0" }, grid: { color: "rgba(255,255,255,0.06)" } },
+            y: { ticks: { color: "#b0b0b0" }, grid: { display: false } }
+          } : {}
+        }
+      });
+
+      if (barChart) barChart.destroy();
+      barChart = new Chart(document.getElementById("barChart"), {
+        type: "bar",
+        data: {
+          labels: sorted.map(i => i.company),
+          datasets: [{ label: "ARS", data: sorted.map(i => i.amount), backgroundColor: "#d4af37", borderRadius: 6 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#b0b0b0" }, grid: { display: false } },
+            y: { ticks: { color: "#b0b0b0" }, grid: { color: "rgba(255,255,255,0.06)" } }
+          }
+        }
+      });
+    }
+
+    async function syncGoogleSheet() {
+      setStatus("Sincronizando en línea con PORTAFOLIO...", "#d4af37");
+      try {
+        const res = await fetch(CSV_URL);
+        if (!res.ok) throw new Error("Acceso denegado o error de red.");
+        const rows = parseCSV(await res.text());
+        const extracted = extractPortfolioFromCSV(rows);
+        if (extracted.length === 0) throw new Error("Sin datos de PORTAFOLIO.");
+        portfolioData = extracted;
+        renderDashboard();
+        setStatus("Sincronizado en vivo con Google Sheets (PORTAFOLIO).", "#2ecc71");
+      } catch (err) {
+        setStatus("Sin acceso en vivo por permisos/CORS. Usá 'Cargar CSV Local'.", "#e74c3c");
+      }
+    }
+
+    document.getElementById("syncBtn").addEventListener("click", syncGoogleSheet);
+    document.getElementById("searchInput").addEventListener("input", renderTable);
+    document.getElementById("conceptFilter").addEventListener("change", renderTable);
+    document.getElementById("chartMode").addEventListener("change", () => renderCharts([...portfolioData].sort((a,b) => b.amount - a.amount)));
+    document.getElementById("simTc").addEventListener("input", updateSim);
+
+    document.getElementById("csvInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const extracted = extractPortfolioFromCSV(parseCSV(ev.target.result));
+        if (extracted.length > 0) {
+          portfolioData = extracted;
+          renderDashboard();
+          setStatus(`Datos actualizados desde CSV local: ${file.name}`, "#2ecc71");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const lines = ["CONCEPT,COMPANY,AMOUNT,%"];
+      const total = portfolioData.reduce((s, i) => s + i.amount, 0);
+      portfolioData.forEach(i => {
+        lines.push(`${i.concept},${i.company},${i.amount.toFixed(2)},${total ? ((i.amount / total) * 100).toFixed(2) : i.pct}`);
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "portfolio_gl1.csv";
+      a.click();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("tab-overview").classList.toggle("hidden", tab !== "overview");
+        document.getElementById("tab-analytics").classList.toggle("hidden", tab !== "analytics");
+        document.getElementById("tab-table").classList.toggle("hidden", tab === "analytics");
+      });
+    });
+
+    window.addEventListener("DOMContentLoaded", initGoogleAuth);
+  </script>
+</body>
+</html>
